@@ -84,3 +84,69 @@ Multi-Factor Authentication adds an additional authentication factor to protect 
 **What is AWS IAM Identity Center?**
 
 A service that centrally manages workforce access to multiple AWS accounts and applications.
+
+## EC2 – Elastic Compute Cloud
+
+**What is Amazon EC2?**
+
+Amazon EC2 provides resizable virtual servers called instances in the AWS Cloud.
+
+**What is the difference between an AMI and an EC2 instance?**
+
+An AMI is a template containing the operating system and software configuration. An EC2 instance is the virtual server launched from that template.
+
+**What is an EC2 instance type?**
+
+It defines the hardware configuration of an instance, including CPU, memory, storage and networking capabilities.
+
+**What is a key pair?**
+
+A key pair consists of a public key and private key used for authentication when connecting to an EC2 instance.
+
+**What is a security group?**
+
+A virtual firewall that controls inbound and outbound traffic for an EC2 instance's network interface.
+
+**What is the difference between EBS and Instance Store?**
+
+EBS provides persistent block storage, while Instance Store provides temporary storage tied to the instance.
+
+**What is an Elastic IP?**
+
+A static public IPv4 address allocated to an AWS account that can be associated with an EC2 instance or network interface.
+
+**What happens when an EC2 instance is stopped?**
+
+The instance stops running, but its EBS volumes normally remain. Compute charges stop, although storage and other resource charges may continue.
+
+**What is the difference between stopping and terminating an EC2 instance?**
+
+A stopped instance can be started again. A terminated instance is permanently deleted.
+
+**What happens to an automatically assigned public IP after stopping and starting an instance?**
+
+It is generally released on stop and a new public IP is assigned on start. An Elastic IP can retain a stable address.
+
+**What are the different EC2 pricing models?**
+
+On-Demand, Reserved Instances, Savings Plans, Spot Instances and Dedicated Hosts.
+
+**What is a Spot Instance?**
+
+An EC2 instance using spare AWS capacity at discounted prices, but which can be interrupted by AWS.
+
+**What is EC2 User Data?**
+
+A mechanism for running startup scripts during instance initialization to automate initial configuration.
+
+**Why should we attach an IAM role to an EC2 instance?**
+
+It provides temporary credentials to applications running on the instance so they can securely access AWS services without storing long-term access keys.
+
+**Can an EC2 instance run without a public IP?**
+
+Yes. It can operate using a private IP and communicate through private network paths.
+
+**Can we change the instance type of a running EC2 instance?**
+
+For a typical EBS-backed instance, stop it, change its instance type and start it again.

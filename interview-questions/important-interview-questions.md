@@ -791,6 +791,200 @@ I would:
 
 This helps identify the actual blocking layer instead of making unnecessary configuration changes.
 
+---
+
+# Route 53 – DNS
+
+## Fundamentals
+
+### 1. What is Amazon Route 53, and how does it work?
+
+Amazon Route 53 is AWS's managed DNS service. It translates domain names into information that clients use to reach applications and services.
+
+It supports domain registration, DNS hosting, routing policies, and health checks.
+
+For example, I can configure `www.example.com` to resolve to an Application Load Balancer using a Route 53 Alias record.
+
+### 2. Explain what happens when a user enters a domain name in a browser.
+
+The browser first checks its DNS cache. If it does not have a usable answer, the operating system's configured DNS resolver is queried.
+
+A recursive resolver obtains the required DNS information, potentially querying the DNS hierarchy if the answer is not cached.
+
+The resolver returns the IP address, and the browser connects to the destination server.
+
+### 3. What is the difference between a public and private hosted zone?
+
+A public hosted zone contains DNS records that can be resolved through public DNS.
+
+A private hosted zone contains records intended for resolution from associated VPCs through AWS's private DNS resolution path.
+
+I would use a public hosted zone for a customer-facing website and a private hosted zone for internal services such as `db.internal.example.com`.
+
+### 4. What is the difference between A, AAAA, and CNAME records?
+
+- A maps a domain name to an IPv4 address.
+- AAAA maps a domain name to an IPv6 address.
+- CNAME maps one domain name to another domain name.
+
+For example, an A record can point `www.example.com` to an IPv4 address, while a CNAME can point it to another hostname.
+
+### 5. What is TTL, and how does it affect DNS changes?
+
+TTL specifies how long a DNS resolver can cache a DNS record.
+
+A lower TTL allows resolvers to refresh their answers sooner, but can increase DNS query volume. A higher TTL improves caching but can delay the visibility of DNS changes.
+
+Before a planned DNS migration, I would consider lowering the TTL in advance, allowing the previous TTL to expire, and then making the change.
+
+### 6. What is the difference between an Alias record and a CNAME record in Route 53?
+
+A CNAME maps one hostname to another hostname and cannot be used at the zone apex.
+
+A Route 53 Alias record can point to supported AWS resources, such as an Application Load Balancer or CloudFront distribution. It can also be used at the zone apex for supported targets.
+
+For example, I would use an Alias A record to point `example.com` to an Application Load Balancer.
+
+## Scenario-Based Questions
+
+### 7. A company wants to send 10% of traffic to a new application version while keeping 90% on the existing version. Which routing policy would you use?
+
+I would use Weighted Routing.
+
+I would configure two records with the same name and type, assigning a weight of 90 to the existing version and 10 to the new version.
+
+Route 53 uses these weights when selecting DNS responses. Actual application request distribution may differ because DNS resolvers cache responses.
+
+### 8. A company operates applications in Mumbai and Singapore. It wants users to reach the Region with the lowest network latency. Which routing policy would you use?
+
+I would use Latency-Based Routing.
+
+I would configure records for both regional endpoints. Route 53 uses AWS latency information to select an endpoint expected to provide lower network latency for the DNS query.
+
+I would also monitor application performance independently because DNS latency selection does not guarantee the fastest application response in every situation.
+
+### 9. A company wants Indian users to reach an India-based application and European users to reach a Europe-based application. Which routing policy would you choose?
+
+I would use Geolocation Routing.
+
+I would create records for the relevant geographic locations and configure a default record for users who do not match a specific location.
+
+This is appropriate when routing depends on the user's geographic location rather than measured network latency.
+
+### 10. The primary application endpoint becomes unavailable. How would you configure Route 53 to direct users to a backup endpoint?
+
+I would use Failover Routing with primary and secondary records.
+
+I would configure a health check for the primary endpoint and associate the appropriate health-check configuration with the primary record.
+
+When the primary is considered unhealthy, Route 53 can return the secondary endpoint for DNS queries.
+
+I would also ensure that the secondary environment is running and has the required application data. DNS failover alone does not replicate data or recover the application.
+
+### 11. You changed a DNS record, but some users are still reaching the old server. How would you troubleshoot it?
+
+I would investigate DNS caching and delegation.
+
+First, I would check the configured record and TTL. Then I would use `dig` to inspect the answer from different resolvers.
+
+I would also verify that the domain delegates to the correct authoritative name servers.
+
+Some users may continue receiving an old answer until their cached DNS entries expire.
+
+### 12. A website works when accessed through its IP address but not through its domain name. What would you check?
+
+I would check:
+
+1. Whether the DNS record points to the correct destination.
+2. Whether the domain uses the intended hosted zone.
+3. Whether the registrar's name server delegation is correct.
+4. Whether the resolver is returning a stale cached answer.
+5. Whether the domain registration and DNS configuration are valid.
+
+I would use `dig`, `nslookup`, and authoritative name server queries to narrow down the issue.
+
+### 13. An application running inside a VPC needs to resolve an internal database hostname. How would you implement this?
+
+I would create a Route 53 private hosted zone, associate it with the required VPC, and create a DNS record for the database.
+
+For example, the application could connect to `db.internal.example.com` instead of using a hardcoded private IP address.
+
+I would also verify the VPC DNS attributes and network connectivity to the database.
+
+### 14. A company has an on-premises data center and AWS workloads. The on-premises servers need to resolve private AWS DNS names. How would you configure this?
+
+I would consider Route 53 Resolver inbound endpoints.
+
+The on-premises DNS infrastructure can forward appropriate DNS queries to the inbound endpoint in AWS.
+
+If AWS workloads also need to resolve internal names maintained by the on-premises DNS servers, I would consider outbound Resolver endpoints and forwarding rules.
+
+## Practical and Configuration Questions
+
+### 15. What is the difference between domain registration and DNS hosting?
+
+Domain registration is the process of registering and maintaining the right to use a domain name.
+
+DNS hosting manages the records that determine where the domain and its subdomains resolve.
+
+A domain can be registered with one provider while its DNS hosting is managed by Route 53.
+
+### 16. You created a public hosted zone in Route 53, but the domain is not resolving. What could be wrong?
+
+Creating a hosted zone does not automatically make Route 53 authoritative for a domain registered elsewhere.
+
+I would check whether the registrar's name server delegation points to the four name servers assigned to the Route 53 hosted zone.
+
+I would also verify that the required records exist and that the domain's registration is active.
+
+### 17. What is the difference between Weighted Routing and Multivalue Answer Routing?
+
+Weighted Routing selects DNS responses based on configured weights. It is useful for gradual traffic migration or distributing DNS responses between versions.
+
+Multivalue Answer Routing can return multiple healthy resource values in a DNS response, up to eight.
+
+Neither is a complete replacement for an application load balancer.
+
+### 18. Can Route 53 replace an Application Load Balancer?
+
+No. Route 53 provides DNS-based traffic direction, whereas an Application Load Balancer distributes application requests across registered targets.
+
+Route 53 can direct users to an Application Load Balancer, but it does not perform the same per-request load balancing.
+
+### 19. How would you migrate an existing domain's DNS hosting to Route 53?
+
+I would:
+
+1. Export or document all existing DNS records.
+2. Create a Route 53 hosted zone.
+3. Recreate and verify the required records.
+4. Obtain the Route 53 name servers.
+5. Update the registrar's name server delegation.
+6. Verify DNS resolution using multiple resolvers.
+7. Monitor the migration and retain the previous DNS configuration during the transition where possible.
+
+I would pay particular attention to email records such as MX, SPF, and DKIM-related TXT records to avoid disrupting email delivery.
+
+### 20. How would you investigate DNS resolution problems from an Ubuntu machine?
+
+I would use standard DNS utilities.
+
+```bash
+dig example.com
+dig example.com A
+dig example.com NS
+dig example.com MX
+nslookup example.com
+```
+
+To query a particular resolver:
+
+```bash
+dig @8.8.8.8 example.com
+```
+
+I would compare the returned answers, TTL values, and authoritative name servers to identify whether the problem is related to DNS records, delegation, caching, or the resolver.
+
 # Additional Practical Questions
 
 ### 1. An EC2 instance is running, but the website hosted on it is unavailable. How would you troubleshoot it?

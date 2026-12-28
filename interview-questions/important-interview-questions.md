@@ -190,6 +190,43 @@ IAM roles provide temporary credentials when assumed by an authorized identity o
 
 Temporary credentials are generally preferred for applications and workload access.
 
+### 13. An EC2 instance has an IAM role that allows access to an S3 bucket, but the application still receives AccessDenied. How would you troubleshoot it?
+
+I would investigate both the IAM permissions and the other authorization controls involved in the request.
+
+**Step 1: Verify the IAM role**
+
+- Confirm that the correct IAM role is attached to the EC2 instance through an instance profile.
+- Confirm that the application is using the role's temporary credentials rather than unexpected credentials from environment variables or configuration files.
+
+**Step 2: Check the IAM permissions policy**
+
+Verify that the role allows the required action, such as `s3:GetObject`, on the correct object ARN. Permission to access a bucket does not automatically grant access to every object.
+
+**Step 3: Check the S3 bucket policy**
+
+The bucket policy may contain an explicit Deny or conditions restricting access to particular principals, networks, or VPC endpoints.
+
+**Step 4: Check other permission restrictions**
+
+Investigate:
+
+- Explicit Deny statements in applicable policies.
+- AWS Organizations Service Control Policies (SCPs).
+- IAM permissions boundaries.
+- Session policies, if temporary credentials are obtained through an assumed role.
+- AWS KMS key permissions if the object uses SSE-KMS encryption.
+
+**Step 5: Check the VPC endpoint policy**
+
+If the EC2 instance accesses S3 through a VPC endpoint, verify that the endpoint policy permits the required operation and resource.
+
+**Important interview point:**
+
+An IAM Allow statement alone does not guarantee access. Other applicable authorization policies can restrict the request, and an explicit Deny overrides an Allow.
+
+I would also use CloudTrail and available AWS authorization error details to investigate the denied operation.
+
 ---
 
 # EC2 – Elastic Compute Cloud
@@ -612,6 +649,72 @@ A VPC is the overall virtual network in AWS.
 A subnet is a smaller IP network created from the VPC's CIDR range.
 
 A VPC can contain multiple subnets, but each subnet belongs to exactly one Availability Zone.
+
+### 18. How would you design a highly available two-tier application architecture in AWS?
+
+I would design the architecture across at least two Availability Zones to avoid a single point of failure.
+
+A possible design would include:
+
+1. **VPC:** Create a VPC with subnets distributed across at least two Availability Zones.
+2. **Load Balancer:** Deploy an internet-facing Application Load Balancer (ALB) in public subnets across both Availability Zones.
+3. **Application Tier:** Deploy EC2 instances in private subnets and manage them through an Auto Scaling Group spanning multiple Availability Zones.
+4. **Database Tier:** Place the database in private database subnets. For Amazon RDS, configure Multi-AZ deployment when high availability is required.
+5. **Security:** Allow application traffic from the ALB security group to the application security group. Allow database traffic only from the application security group.
+6. **Monitoring:** Use health checks and CloudWatch alarms to detect failures and support recovery.
+
+**Why is this design useful?**
+
+- If one Availability Zone becomes unavailable, resources in another Availability Zone can continue serving traffic.
+- The ALB distributes incoming requests across healthy application instances.
+- Auto Scaling can replace unhealthy instances and adjust capacity based on demand.
+- The database is not directly exposed to the internet.
+
+### 19. A company wants to completely restrict internet access for one subnet while allowing other subnets to access the internet. How would you achieve this?
+
+I would use separate route tables for the subnets and control their internet routes independently.
+
+For the restricted subnet:
+
+- Associate it with a route table that contains the local VPC route.
+- Remove the default IPv4 route (`0.0.0.0/0`) to the Internet Gateway or NAT Gateway.
+- If IPv6 is configured, also review the default IPv6 route (`::/0`) and remove any unwanted internet route.
+
+For the subnet that requires internet access, retain the appropriate route through an Internet Gateway or NAT Gateway.
+
+**Important distinction:**
+
+- A route table determines where traffic is directed.
+- A Network ACL can allow or deny traffic at the subnet boundary.
+- A Security Group controls traffic at the resource level.
+
+Removing an internet route is generally the direct way to prevent a subnet from routing traffic to the public internet. Additional controls may be necessary if the VPC has other connectivity paths, such as Transit Gateway or VPN connections.
+
+### 20. What is an isolated subnet, and how is it different from a private subnet?
+
+An isolated subnet is a subnet whose route table does not contain routes to destinations outside its VPC.
+
+| Subnet type | Internet connectivity |
+|---|---|
+| Public subnet | Can route directly through an Internet Gateway |
+| Private subnet | No direct Internet Gateway route; may use a NAT Gateway for outbound internet access |
+| Isolated subnet | No route to destinations outside the VPC |
+
+**Example:**
+
+Suppose a company stores sensitive database servers in an isolated subnet.
+
+Its route table contains the local VPC route but no default route to an Internet Gateway, NAT Gateway, VPN, or other external network.
+
+This prevents the database servers from initiating connections to external networks through those paths.
+
+If the database needs to communicate with a supported AWS service, the architecture can use an appropriate VPC endpoint where applicable, with suitable endpoint and resource policies.
+
+**When would you use an isolated subnet?**
+
+- Sensitive database workloads.
+- Internal systems that do not require internet access.
+- Workloads requiring strict network isolation.
 
 ---
 

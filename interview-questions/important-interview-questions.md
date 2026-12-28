@@ -1,304 +1,864 @@
 
 # Important AWS Interview Questions
 
-This document contains important interview questions collected across all AWS topics.
+This document collects realistic AWS and DevOps interview questions from publicly shared interview experiences, technical interview discussions, and interview-preparation videos.
 
-## Introduction to AWS and Cloud Computing
+The questions cover:
+- Frequently tested fundamentals.
+- Practical implementation and command-based questions.
+- Scenario-based troubleshooting.
+- Architecture and security decisions.
+- Follow-up questions that test deeper understanding.
 
-**What is cloud computing?**
+Answers are written in an interview style: explain the concept, describe how it works, and give a practical example where useful.
 
-Cloud computing is the on-demand delivery of computing resources such as servers, storage, databases and networking over the internet.
+---
 
-**What is the difference between public cloud and private cloud?**
+# Introduction to AWS and Cloud Computing
 
-Public cloud infrastructure is provided by an external cloud provider and used by multiple customers with logical isolation. Private cloud infrastructure is dedicated to a single organization.
+### 1. What is cloud computing, and why do companies use it instead of maintaining their own data centers?
 
-**What are IaaS, PaaS and SaaS?**
+Cloud computing provides on-demand access to computing resources such as servers, storage, databases, and networking over the internet.
 
-- IaaS: Provides computing infrastructure.
-- PaaS: Provides a managed platform for application development and deployment.
-- SaaS: Provides ready-to-use software over the internet.
+Companies use cloud services because they can:
+- Provision infrastructure quickly.
+- Scale resources according to demand.
+- Avoid purchasing and maintaining physical hardware.
+- Pay according to resource consumption.
+- Deploy applications across multiple geographical locations.
 
-**What is the difference between an AWS Region and an Availability Zone?**
+However, cloud computing does not automatically make infrastructure cheaper. Resources must be monitored and optimized to control costs.
 
-A Region is a geographical area containing multiple Availability Zones. An Availability Zone consists of one or more discrete data centers within a Region.
+### 2. What is the difference between IaaS, PaaS, and SaaS? Give AWS examples.
 
-**What is the AWS Shared Responsibility Model?**
+- **IaaS:** Provides infrastructure such as virtual machines and networking. Example: Amazon EC2.
+- **PaaS:** Provides a managed platform for deploying applications without managing all the underlying infrastructure. Example: AWS Elastic Beanstalk.
+- **SaaS:** Provides ready-to-use software over the internet. AWS itself is primarily a cloud infrastructure and platform provider rather than a typical SaaS application.
 
-AWS is responsible for security OF the cloud, while customers are responsible for security IN the cloud. The exact responsibilities depend on the service.
+### 3. What is the difference between an AWS Region and an Availability Zone?
 
-**Does cloud computing always reduce infrastructure costs?**
+A Region is a geographical area containing multiple Availability Zones.
 
-No. Costs depend on resource usage, architecture and optimization. Poor resource management can increase cloud expenditure.
+An Availability Zone is an isolated location within a Region, consisting of one or more data centers.
 
-## IAM – Identity and Access Management
+For example, an application deployed across two Availability Zones in the same Region can continue operating if one Availability Zone experiences a failure, provided the application is designed for that resilience.
 
-**What is IAM?**
+### 4. How would you design an application to remain available if an Availability Zone fails?
 
-IAM is an AWS service used to manage identities and control access to AWS resources.
+I would deploy the application across at least two Availability Zones.
 
-**What is the difference between an IAM user and an IAM role?**
+For example:
+- Place application servers in private subnets in multiple AZs.
+- Use an Application Load Balancer across public subnets.
+- Distribute traffic across healthy application instances.
+- Use a database configuration that supports Multi-AZ availability.
+- Monitor application and infrastructure health.
 
-An IAM user has long-term credentials, while an IAM role provides temporary credentials to a trusted entity that assumes it.
+This avoids depending on a single Availability Zone.
 
-**What is the difference between an IAM group and an IAM role?**
+### 5. Explain the AWS Shared Responsibility Model with an example.
 
-A group is a collection of IAM users used to manage permissions. A role is an identity that trusted entities can assume to obtain temporary credentials.
+AWS is responsible for security **of** the cloud, while customers are responsible for security **in** the cloud.
 
-**What is the principle of least privilege?**
+AWS manages the physical data centers, hardware, and underlying infrastructure.
 
-Granting only the minimum permissions required to perform a particular task.
+Customers are responsible for things such as:
+- IAM permissions.
+- Application security.
+- Data protection.
+- Security group configuration.
+- Operating system updates on EC2.
 
-**What is the difference between a trust policy and a permission policy?**
+For example, AWS protects the physical server running an EC2 instance, but I must patch and secure the operating system installed on that instance.
 
-A trust policy defines who can assume a role. A permission policy defines what actions the role can perform.
+The exact division of responsibility depends on the AWS service being used.
 
-**What happens when an IAM user has no permissions?**
+### 6. Does moving an application to AWS always reduce its cost?
 
-The user is implicitly denied access to AWS resources by default.
+No. Cloud cost depends on resource usage, architecture, and optimization.
 
-**What is the difference between AWS managed and customer managed policies?**
+For example, leaving EC2 instances running when they are not needed, using oversized instances, or deploying unnecessary NAT Gateways can increase expenditure.
 
-AWS managed policies are maintained by AWS, while customer managed policies are created and maintained by customers.
+I would monitor usage, select suitable instance types, use appropriate pricing models, and remove unused resources.
 
-**What is an inline policy?**
+---
 
-A policy embedded directly into one IAM identity rather than maintained as a separate reusable policy.
+# IAM – Identity and Access Management
 
-**What is an ARN?**
+### 1. What is IAM, and how does AWS decide whether a user can access a resource?
 
-Amazon Resource Name, a unique identifier for AWS resources.
+IAM manages identities and permissions in AWS.
 
-**Does an explicit Deny override an Allow?**
+When an AWS request is made, AWS evaluates the applicable identity-based policies, resource-based policies, and other permission controls.
 
-Yes. An applicable explicit Deny takes precedence over an Allow.
+By default, access is denied unless an applicable policy allows it. An applicable explicit Deny overrides an Allow.
 
-**Why are IAM roles preferred for EC2 applications?**
+For example, if an IAM user has permission to read an S3 bucket but an applicable policy explicitly denies access, the request is denied.
 
-They provide temporary credentials without requiring permanent access keys to be stored in application code.
+### 2. What is the difference between an IAM user, group, and role?
 
-**What is MFA?**
+- **User:** An IAM identity that can have credentials and permissions.
+- **Group:** A collection of IAM users. Permissions assigned to the group apply to its users.
+- **Role:** An identity with permissions that a trusted entity can assume to obtain temporary credentials.
 
-Multi-Factor Authentication adds an additional authentication factor to protect account access.
+For example, employees can be organized into groups, while an EC2 application can use a role to access S3.
 
-**What is AWS IAM Identity Center?**
+### 3. Your EC2 application needs to access an S3 bucket. How would you provide access without storing AWS access keys in the application?
 
-A service that centrally manages workforce access to multiple AWS accounts and applications.
+I would create an IAM role with only the required S3 permissions and attach it to the EC2 instance through an instance profile.
 
-## EC2 – Elastic Compute Cloud
+The application obtains temporary credentials through the EC2 instance metadata service.
 
-**What is Amazon EC2?**
+This avoids storing long-term access keys in source code or environment files.
 
-Amazon EC2 provides resizable virtual servers called instances in the AWS Cloud.
+### 4. What is the difference between a trust policy and a permission policy?
 
-**What is the difference between an AMI and an EC2 instance?**
+A trust policy defines **who can assume a role**.
 
-An AMI is a template containing the operating system and software configuration. An EC2 instance is the virtual server launched from that template.
+A permission policy defines **what actions the role can perform** after it is assumed.
 
-**What is an EC2 instance type?**
+For example, an EC2 service principal can be trusted to assume a role, while the role's permission policy allows reading objects from a particular S3 bucket.
 
-It defines the hardware configuration of an instance, including CPU, memory, storage and networking capabilities.
+### 5. An IAM user can access one S3 bucket but cannot access another. How would you troubleshoot this?
 
-**What is a key pair?**
+I would check:
+1. The user's identity-based policies.
+2. The bucket policy of the target bucket.
+3. Whether an explicit Deny applies.
+4. Whether permissions are restricted by a permissions boundary or Service Control Policy.
+5. Whether the requested action and resource ARN match the policy.
+6. Whether encryption permissions, such as AWS KMS access, are also required.
 
-A key pair consists of a public key and private key used for authentication when connecting to an EC2 instance.
+I would use IAM policy evaluation tools and CloudTrail to investigate the denied request.
 
-**What is a security group?**
+### 6. How do you give an external consultant temporary access to an AWS account without creating permanent access keys?
 
-A virtual firewall that controls inbound and outbound traffic for an EC2 instance's network interface.
+I would create an IAM role with the required permissions and configure its trust policy to allow the consultant's approved identity to assume it.
 
-**What is the difference between EBS and Instance Store?**
+The consultant would obtain temporary credentials using AWS STS.
 
-EBS provides persistent block storage, while Instance Store provides temporary storage tied to the instance.
+For cross-account access, I would configure the trust relationship with the consultant's AWS account or federated identity and apply appropriate conditions.
 
-**What is an Elastic IP?**
+### 7. A developer needs permission to read objects from an S3 bucket but must not delete them. How would you configure IAM?
 
-A static public IPv4 address allocated to an AWS account that can be associated with an EC2 instance or network interface.
+I would grant only the required read actions, such as:
+- `s3:GetObject`
+- `s3:ListBucket`
 
-**What happens when an EC2 instance is stopped?**
+I would not grant `s3:DeleteObject`.
 
-The instance stops running, but its EBS volumes normally remain. Compute charges stop, although storage and other resource charges may continue.
+I would also check the bucket policy and other applicable policies to ensure no broader permissions are being granted.
 
-**What is the difference between stopping and terminating an EC2 instance?**
+### 8. What happens if one policy allows an action but another policy explicitly denies it?
 
-A stopped instance can be started again. A terminated instance is permanently deleted.
+The explicit Deny takes precedence over the Allow.
 
-**What happens to an automatically assigned public IP after stopping and starting an instance?**
+For example, if a policy allows an IAM user to stop EC2 instances but another applicable policy explicitly denies `ec2:StopInstances`, the user cannot stop the instance.
 
-It is generally released on stop and a new public IP is assigned on start. An Elastic IP can retain a stable address.
+### 9. How would you enforce MFA for IAM users?
 
-**What are the different EC2 pricing models?**
+I would enable MFA for the identities and use an IAM policy condition to require MFA for protected actions.
 
-On-Demand, Reserved Instances, Savings Plans, Spot Instances and Dedicated Hosts.
+For workforce access, I would generally prefer AWS IAM Identity Center with centrally managed access and MFA rather than creating individual IAM users wherever possible.
 
-**What is a Spot Instance?**
+### 10. How would you identify which IAM identity deleted an S3 object?
 
-An EC2 instance using spare AWS capacity at discounted prices, but which can be interrupted by AWS.
+I would use AWS CloudTrail to investigate the API event.
 
-**What is EC2 User Data?**
+I would look for details such as:
+- Event name, for example `DeleteObject`.
+- Event time.
+- User identity.
+- Source IP address.
+- Resource information.
 
-A mechanism for running startup scripts during instance initialization to automate initial configuration.
+For object-level S3 API activity, appropriate CloudTrail data event logging must be enabled.
 
-**Why should we attach an IAM role to an EC2 instance?**
+### 11. What is the difference between AWS managed and customer managed policies?
 
-It provides temporary credentials to applications running on the instance so they can securely access AWS services without storing long-term access keys.
+AWS managed policies are created and maintained by AWS.
 
-**Can an EC2 instance run without a public IP?**
+Customer managed policies are created and maintained by the customer. They can be customized and reused across identities.
 
-Yes. It can operate using a private IP and communicate through private network paths.
+For production environments, customer managed policies are useful when permissions need to match an organization's specific requirements.
 
-**Can we change the instance type of a running EC2 instance?**
+### 12. What is the difference between an IAM role and an IAM user in terms of credentials?
 
-For a typical EBS-backed instance, stop it, change its instance type and start it again.
+IAM users can have long-term credentials, such as passwords and access keys.
 
-## Connecting to EC2 – SSH
+IAM roles provide temporary credentials when assumed by an authorized identity or service.
 
-**What is SSH?**
+Temporary credentials are generally preferred for applications and workload access.
 
-SSH is a secure network protocol used to remotely access and manage computers over an encrypted connection.
+---
 
-**What is the difference between an SSH client and an SSH server?**
+# EC2 – Elastic Compute Cloud
 
-The SSH client initiates the connection, while the SSH server accepts incoming connections.
+### 1. What happens internally when you launch an EC2 instance?
 
-**What is a PEM file?**
+At a high level:
+1. AWS selects the requested instance type and available capacity.
+2. The instance is launched using the selected AMI.
+3. AWS attaches the configured storage volumes.
+4. The instance receives network interfaces and IP configuration.
+5. Security groups are associated with its network interface.
+6. The operating system boots and runs any configured initialization scripts.
 
-A PEM file commonly stores the private key downloaded when creating an EC2 key pair.
+The instance becomes available when its state and system checks indicate that it is ready.
 
-**What is the difference between a public key and a private key?**
+### 2. What is the difference between an AMI and an EC2 instance?
 
-The public key is installed on the server, while the private key is securely held by the user for authentication.
+An AMI is a template used to launch an EC2 instance. It contains the operating system and can include software and configuration.
 
-**Why do we use chmod 400 on a PEM file?**
+An EC2 instance is the running virtual server created from an AMI.
 
-It ensures that only the file owner can read the private key.
+One AMI can be used to launch multiple EC2 instances.
 
-**What is the default SSH port?**
+### 3. Your application is running slowly on EC2. How would you troubleshoot it?
 
-TCP port 22.
+I would investigate the problem systematically:
 
-**Which security group rule is required for SSH?**
+1. Check CPU utilization using CloudWatch metrics.
+2. Check memory usage using the operating system or an installed monitoring agent.
+3. Check disk space and disk I/O.
+4. Inspect application logs.
+5. Check network performance and connectivity.
+6. Identify whether the application or database is the bottleneck.
+7. Check whether the instance type is appropriate for the workload.
 
-An inbound TCP rule on port 22 from the connecting source IP address.
+If the instance lacks resources, I would consider resizing it or scaling horizontally, depending on the application architecture.
 
-**What is the default SSH username for Ubuntu?**
+### 4. What is the difference between stopping and terminating an EC2 instance?
 
-`ubuntu`.
+Stopping an instance shuts it down but allows it to be started again later.
 
-**What is the default SSH username for Amazon Linux?**
+Terminating an instance permanently removes it.
 
-`ec2-user`.
+For an EBS-backed instance, EBS volumes normally persist after stopping. On termination, the root volume is deleted by default if its DeleteOnTermination setting is enabled. Other attached volumes may remain.
 
-**What does the -i option do in SSH?**
+Storage, Elastic IP, and other resource charges may continue depending on the configuration.
 
-It specifies the identity file, such as the private key.
+### 5. What happens to an EC2 instance's public IP when it is stopped and started again?
 
-**What is SCP?**
+An automatically assigned public IPv4 address is generally released when the instance is stopped and a new one is assigned when it starts again.
 
-SCP is used to securely transfer files between local and remote systems over SSH.
+An Elastic IP is a static public IPv4 address that can retain the same address when associated with the instance or its network interface.
 
-**What is the difference between Connection timed out and Permission denied (publickey)?**
+### 6. Can an EC2 instance communicate with the internet without having a public IP?
 
-A timeout usually indicates a network connectivity problem. Permission denied (publickey) indicates an authentication problem.
+Yes.
 
-**Can we connect to an EC2 instance without a public IP?**
+An instance in a private subnet can access the internet through a NAT Gateway, provided routing and security rules are configured correctly.
 
-Yes. Private networking, a bastion host, an EC2 Instance Connect Endpoint or Systems Manager Session Manager can provide access, depending on the configuration.
+It can also access supported AWS services privately using VPC endpoints.
 
-**What is AWS Systems Manager Session Manager?**
+A public IP is not required for every type of outbound connectivity.
 
-It provides interactive access to managed instances through the AWS console or CLI without requiring inbound SSH access.
+### 7. How would you securely provide access from an EC2 instance to another AWS service?
 
-**Why should we avoid opening port 22 to 0.0.0.0/0?**
+I would attach an IAM role to the EC2 instance.
 
-It exposes SSH to connection attempts from anywhere on the internet, increasing the attack surface.
+The role would contain only the permissions required by the application. The application would obtain temporary credentials automatically.
 
-## VPC – Virtual Private Cloud
+I would avoid placing long-term AWS access keys in the code or configuration files.
 
-**What is a VPC?**
+### 8. What is EC2 User Data, and where would you use it?
 
-A VPC is a logically isolated virtual network in AWS where we launch and manage resources.
+EC2 User Data allows startup scripts to run during instance initialization.
 
-**Why do we need a VPC?**
+For example, I can use a shell script to install Nginx and start the service when a Linux EC2 instance launches.
 
-It provides control over IP addressing, network segmentation, routing and network access.
+It is useful for automating initial configuration rather than manually setting up every instance.
 
-**What is the difference between a default VPC and a custom VPC?**
+### 9. What is the difference between EBS and Instance Store?
 
-A default VPC is created by AWS with a basic network setup. A custom VPC is created and configured according to specific requirements.
+EBS provides persistent block storage that exists independently of the lifecycle of an EC2 instance, subject to its volume and deletion configuration.
 
-**What is CIDR?**
+Instance Store provides temporary block storage physically associated with the host.
 
-CIDR is a notation used to represent an IP address range and its network prefix length.
+Instance Store data can be lost when the instance is stopped, terminated, or otherwise loses its underlying host, depending on the instance lifecycle.
 
-**How many IPv4 addresses are present in a /24 network?**
+I would use EBS for persistent application data and Instance Store for suitable temporary data.
 
-256 addresses.
+### 10. Your EC2 instance is running, but you cannot connect to it over SSH. What would you check?
 
-**How many IPv4 addresses are available for use in an AWS /24 subnet?**
+I would check:
 
-251, because AWS reserves five IPv4 addresses in each subnet.
+1. Whether the instance is running and system checks have passed.
+2. Whether it has a public IP or another valid access path.
+3. Whether the security group allows inbound TCP port 22 from my IP.
+4. Whether the subnet route table has the required route.
+5. Whether the VPC has an Internet Gateway when direct public access is expected.
+6. Whether network ACL rules allow the traffic and return traffic.
+7. Whether the correct private key and SSH username are being used.
+8. Whether the operating system's SSH service is running.
 
-**What is a subnet?**
+I would also consider using Systems Manager Session Manager if it is configured.
 
-A subnet is a smaller IP network created from a VPC's IP address range. Each subnet belongs to one Availability Zone.
+### 11. What is the difference between vertical scaling and horizontal scaling?
 
-**What is the difference between a public and private subnet?**
+Vertical scaling means increasing the capacity of an existing server, such as moving from a smaller EC2 instance type to a larger one.
 
-A public subnet has a route to an Internet Gateway. A private subnet does not have a direct route to an Internet Gateway.
+Horizontal scaling means adding more instances to distribute the workload.
 
-**What is a route table?**
+For highly available web applications, horizontal scaling with a load balancer and Auto Scaling is commonly preferred.
 
-A route table contains rules that determine where network traffic is directed.
+### 12. What is an EC2 Spot Instance, and when would you use it?
 
-**What is a local route?**
+A Spot Instance uses spare AWS EC2 capacity at a discounted price.
 
-A route automatically added to a VPC route table that enables communication within the VPC.
+AWS can interrupt Spot Instances when it needs the capacity back.
 
-**What is an Internet Gateway?**
+I would use Spot Instances for fault-tolerant workloads such as batch processing, data processing, and distributed jobs that can handle interruptions.
 
-An Internet Gateway is a VPC component that enables communication between a VPC and the internet.
+I would not use them as the only capacity for a workload that cannot tolerate interruption.
 
-**Does attaching an Internet Gateway automatically make all subnets public?**
+### 13. How can you avoid exposing an EC2 instance directly to the internet?
 
-No. The subnet's associated route table must have a route to the Internet Gateway.
+I would place the instance in a private subnet without a direct route to an Internet Gateway.
 
-**Does a public subnet automatically make an EC2 instance publicly accessible?**
+For administrative access, I could use Systems Manager Session Manager, a properly secured bastion host, or an EC2 Instance Connect Endpoint.
 
-No. The instance also needs appropriate public addressing, routing and security rules.
+For application traffic, I could use a public load balancer that forwards requests to the private instance.
 
-**What is a NAT Gateway?**
+---
 
-A NAT Gateway allows resources in private subnets to initiate outbound connections to external networks without allowing unsolicited inbound connections through the NAT Gateway.
+# Connecting to EC2 – SSH
 
-**What is the difference between an Internet Gateway and a NAT Gateway?**
+### 1. Explain how SSH authentication works when connecting to an EC2 instance.
 
-An Internet Gateway enables internet connectivity for appropriately configured resources in public subnets. A NAT Gateway allows private subnet resources to initiate outbound IPv4 internet connections through a public subnet.
+SSH uses a client-server model.
 
-**Can a private subnet access the internet?**
+The SSH client initiates a connection to the SSH server, usually on TCP port 22.
 
-Yes. It can use a NAT Gateway or another configured network path for outbound connectivity.
+With key-based authentication, the server checks whether the client can prove possession of the private key corresponding to an authorized public key.
 
-**Can two VPCs communicate with each other?**
+The private key remains with the client and should never be shared.
 
-Yes. VPC Peering, Transit Gateway or other supported connectivity options can be used.
+### 2. Why do we use `chmod 400` on an EC2 PEM file?
 
-**What is VPC Peering?**
+It restricts the private key file so that only its owner can read it.
 
-It is a private network connection between two VPCs that allows resources to communicate using private IP addresses.
+SSH may reject a private key if its permissions are too open because other users could potentially access the key.
 
-**What is a VPC Endpoint?**
+Example:
 
-It enables private connectivity from a VPC to supported AWS services without requiring internet access for that service traffic.
+```bash
+chmod 400 my-key.pem
+```
 
-**What is the difference between a VPC and a subnet?**
+### 3. How do you connect to an Ubuntu EC2 instance using SSH?
 
-A VPC is the overall virtual network, while a subnet is a smaller network segment inside that VPC.
+The command is:
 
-**Can a subnet span multiple Availability Zones?**
+```bash
+ssh -i my-key.pem ubuntu@PUBLIC_IP
+```
 
-No. A subnet belongs to exactly one Availability Zone.
+Here:
+- `-i` specifies the private key.
+- `my-key.pem` is the private key file.
+- `ubuntu` is the default username for many Ubuntu EC2 AMIs.
+- `PUBLIC_IP` is the instance's public IP address.
 
-**Why do companies use multiple Availability Zones?**
+### 4. You are getting `Connection timed out` while connecting to EC2. What could be the reason?
 
-To improve application availability and resilience against failures affecting an individual Availability Zone.
+A timeout generally indicates a network connectivity issue.
+
+I would check:
+- Whether the instance has a reachable public IP.
+- Whether the security group allows inbound TCP port 22.
+- Whether the subnet route table has a route to an Internet Gateway.
+- Whether the VPC has an attached Internet Gateway.
+- Whether network ACLs allow inbound SSH and the required return traffic.
+- Whether the instance is running and the SSH service is available.
+
+### 5. You are getting `Permission denied (publickey)`. How would you troubleshoot it?
+
+This usually indicates an SSH authentication problem.
+
+I would verify:
+1. Whether I am using the correct private key.
+2. Whether the username matches the AMI.
+3. Whether the public key corresponding to my private key is authorized on the instance.
+4. Whether the key file has appropriate permissions.
+5. Whether the instance's SSH configuration allows the authentication method.
+
+This is different from a connection timeout, which generally points to network connectivity.
+
+### 6. How would you transfer a file from your local machine to EC2?
+
+I would use SCP:
+
+```bash
+scp -i my-key.pem file.txt ubuntu@PUBLIC_IP:/home/ubuntu/
+```
+
+SCP transfers files securely over SSH.
+
+To download a file from EC2:
+
+```bash
+scp -i my-key.pem ubuntu@PUBLIC_IP:/home/ubuntu/file.txt .
+```
+
+### 7. Can you connect to a private EC2 instance without opening port 22 to the internet?
+
+Yes.
+
+I can use AWS Systems Manager Session Manager, provided the instance is configured as a managed node with the required IAM permissions and connectivity.
+
+Other options include a bastion host or EC2 Instance Connect Endpoint.
+
+Session Manager is useful because it can provide access without exposing inbound SSH to the public internet.
+
+### 8. What is a bastion host?
+
+A bastion host is a specially secured server used as an entry point to access private instances.
+
+An administrator first connects to the bastion host and then connects to the private EC2 instance through the private network.
+
+The bastion host should be tightly restricted and monitored. Systems Manager Session Manager may be preferable when its requirements can be met.
+
+---
+
+# VPC – Virtual Private Cloud
+
+### 1. What happens when you create a VPC? What are its main components?
+
+A VPC is a logically isolated virtual network in AWS.
+
+Its main networking components include:
+- CIDR block.
+- Subnets.
+- Route tables.
+- Internet Gateway.
+- Network ACLs.
+- Security groups.
+- NAT Gateway or VPC endpoints when required.
+
+The VPC provides control over IP addressing, routing, and network isolation.
+
+### 2. What is the difference between a public subnet and a private subnet?
+
+A public subnet has a route to an Internet Gateway in its associated route table.
+
+A private subnet does not have a direct route to an Internet Gateway.
+
+A resource in a public subnet also needs appropriate public addressing and security rules to be directly reachable over the internet.
+
+A private subnet can still access external services through a NAT Gateway or other configured network paths.
+
+### 3. You launched an EC2 instance in a public subnet, but it cannot access the internet. What would you check?
+
+I would check:
+
+1. Whether the VPC has an Internet Gateway attached.
+2. Whether the subnet's associated route table has a default route (`0.0.0.0/0`) pointing to the Internet Gateway.
+3. Whether the EC2 instance has a public IPv4 address or Elastic IP.
+4. Whether the security group allows the required outbound traffic.
+5. Whether the network ACL allows outbound traffic and the corresponding return traffic.
+6. Whether the operating system firewall or application configuration is blocking the connection.
+
+A public subnet alone does not guarantee internet connectivity.
+
+### 4. A private EC2 instance needs to download software updates from the internet. How would you allow this?
+
+I would configure a NAT Gateway in a public subnet.
+
+The public subnet must have a route to the Internet Gateway.
+
+The private subnet's route table would have a default route pointing to the NAT Gateway.
+
+The private EC2 instance can then initiate outbound IPv4 connections through the NAT Gateway without being directly exposed to unsolicited inbound internet connections.
+
+I would also consider the cost of NAT Gateway usage and use VPC endpoints where suitable.
+
+### 5. What is the difference between an Internet Gateway and a NAT Gateway?
+
+An Internet Gateway enables internet connectivity for appropriately configured resources in a VPC.
+
+A NAT Gateway allows resources in private subnets to initiate outbound IPv4 connections to external networks without allowing unsolicited inbound connections through the NAT Gateway.
+
+An Internet Gateway is attached to a VPC, while a public NAT Gateway is deployed in a subnet and uses an Elastic IP.
+
+### 6. What happens if you attach an Internet Gateway to a VPC but do not update the route table?
+
+The VPC has an attached Internet Gateway, but subnets whose route tables do not contain a route to it will not use it for internet routing.
+
+For a subnet to be public, its associated route table needs a route to the Internet Gateway.
+
+### 7. What is CIDR, and how would you divide a VPC into subnets?
+
+CIDR represents an IP address range using a network prefix.
+
+For example, a VPC with CIDR `10.0.0.0/16` contains a large private IPv4 address range.
+
+I could divide it into smaller subnet ranges:
+
+- `10.0.1.0/24` – public subnet in AZ A.
+- `10.0.2.0/24` – private application subnet in AZ A.
+- `10.0.3.0/24` – public subnet in AZ B.
+- `10.0.4.0/24` – private application subnet in AZ B.
+
+This separates network tiers and supports deployment across multiple Availability Zones.
+
+### 8. How many usable IPv4 addresses are available in an AWS subnet with a `/24` CIDR?
+
+A `/24` contains 256 IPv4 addresses.
+
+AWS reserves five IPv4 addresses in every subnet, so 251 are available for use.
+
+### 9. What is a route table, and how does AWS use it?
+
+A route table contains rules that determine where network traffic is sent.
+
+Each route has a destination CIDR and a target.
+
+For example:
+
+```text
+Destination       Target
+10.0.0.0/16       local
+0.0.0.0/0         igw-xxxxxxxx
+```
+
+The first route allows communication within the VPC. The second sends matching IPv4 traffic to the Internet Gateway.
+
+AWS uses the most specific matching route when deciding where to send traffic.
+
+### 10. Two EC2 instances are in the same VPC but cannot communicate. What would you check?
+
+I would check:
+
+1. Whether both instances have valid private IP addresses.
+2. Whether their security groups allow the required traffic.
+3. Whether network ACLs allow the traffic and return traffic.
+4. Whether the route tables provide a valid route.
+5. Whether the operating system firewalls allow the connection.
+6. Whether the application is listening on the expected port.
+
+Being in the same VPC does not automatically mean every connection is permitted.
+
+### 11. Can two VPCs communicate with each other?
+
+Yes.
+
+Common options include:
+- VPC Peering.
+- AWS Transit Gateway.
+- AWS Site-to-Site VPN.
+- AWS Direct Connect for private connectivity from on-premises environments.
+
+The appropriate option depends on the architecture and connectivity requirements.
+
+### 12. What is VPC Peering? Can one VPC access another VPC through a third peered VPC?
+
+VPC Peering creates a private network connection between two VPCs.
+
+Peering is non-transitive.
+
+For example, if VPC A is peered with VPC B, and VPC B is peered with VPC C, VPC A cannot automatically communicate with VPC C through VPC B.
+
+A separate peering connection or a suitable transit architecture is required.
+
+### 13. Can you create VPC Peering between two VPCs with overlapping CIDR blocks?
+
+No. VPC Peering does not support overlapping IPv4 CIDR blocks between the two VPCs.
+
+The networks must use non-overlapping address ranges.
+
+### 14. What is a VPC Endpoint, and why would you use it?
+
+A VPC Endpoint provides private connectivity from a VPC to supported AWS services without requiring an internet gateway or NAT Gateway for that service traffic.
+
+For example, an EC2 instance in a private subnet can access S3 through an S3 Gateway Endpoint.
+
+This can improve network isolation and reduce NAT Gateway data-processing costs for eligible traffic.
+
+### 15. How would you design a secure three-tier architecture in a VPC?
+
+I would separate the architecture into three layers:
+
+**Public layer**
+- Public subnets in multiple AZs.
+- Application Load Balancer.
+- Internet Gateway route.
+
+**Application layer**
+- Private subnets in multiple AZs.
+- EC2 instances or application containers.
+- No direct inbound internet access to application servers.
+
+**Database layer**
+- Private database subnets.
+- Database access restricted to the application layer.
+- No direct public access.
+
+I would use security groups to allow only the required communication between layers, deploy across multiple AZs, and use monitoring and backups.
+
+### 16. An application in one VPC needs to access an S3 bucket without using the public internet. How would you configure it?
+
+I would create an S3 Gateway VPC Endpoint and associate it with the appropriate route tables.
+
+I would also configure the endpoint policy and S3 bucket policy as required.
+
+The application can then access S3 through the private AWS network path without requiring a NAT Gateway or Internet Gateway for that S3 traffic.
+
+### 17. What is the difference between a VPC and a subnet?
+
+A VPC is the overall virtual network in AWS.
+
+A subnet is a smaller IP network created from the VPC's CIDR range.
+
+A VPC can contain multiple subnets, but each subnet belongs to exactly one Availability Zone.
+
+---
+
+---
+
+# Security Groups and NACLs
+
+## Fundamentals
+
+### 1. What is the difference between a Security Group and a Network ACL?
+
+A Security Group operates at the network-interface level, whereas a NACL operates at the subnet level.
+
+The main differences are:
+
+- Security Groups are stateful; NACLs are stateless.
+- Security Groups support allow rules only; NACLs support allow and deny rules.
+- Security Groups evaluate all applicable rules; NACLs evaluate numbered rules in ascending order and stop at the first match.
+- Security Groups automatically allow response traffic for permitted connections; NACLs require separate inbound and outbound rules.
+
+In practice, I would use Security Groups as the primary access-control mechanism and NACLs when additional subnet-level restrictions are required.
+
+### 2. Explain stateful and stateless behavior with an example.
+
+Suppose a client connects to an EC2 web server on TCP port 80.
+
+With a stateful Security Group, allowing inbound port 80 automatically permits the response traffic.
+
+With a stateless NACL, allowing inbound port 80 does not automatically permit the response. The outbound NACL must also allow traffic to the client's ephemeral port.
+
+This difference is particularly important when troubleshooting network connectivity.
+
+### 3. Can a Security Group explicitly deny traffic from an IP address?
+
+No. Security Groups support allow rules only.
+
+If I need to deny a particular IP range at the subnet level, I can configure a NACL deny rule.
+
+I should also check whether another Security Group rule is unnecessarily allowing access and remove or restrict it where appropriate.
+
+### 4. What happens when multiple Security Groups are attached to an EC2 instance?
+
+Their applicable rules are combined.
+
+If any associated Security Group allows the traffic, the Security Group layer permits it. Security Groups do not have explicit deny rules that override another group's allow rule.
+
+For example, if one Security Group allows HTTP from the internet, another Security Group's lack of an HTTP rule does not block that traffic.
+
+## Scenario-Based Questions
+
+### 5. An EC2 instance allows inbound HTTP in its Security Group, but users cannot access the website. How would you troubleshoot it?
+
+I would troubleshoot layer by layer:
+
+1. Verify that the application is running and listening on the expected port.
+2. Check the instance's Security Group inbound rule.
+3. Check the subnet's NACL inbound and outbound rules.
+4. Verify the route table and Internet Gateway route if public access is intended.
+5. Check whether the instance has a public IPv4 address or another suitable public access path.
+6. Check the operating system firewall.
+7. Use VPC Flow Logs or Reachability Analyzer to investigate traffic.
+
+I would not assume that the Security Group is the only possible cause.
+
+### 6. A Security Group allows inbound traffic, but the connection still times out. What could be wrong?
+
+Possible causes include:
+
+- A NACL rule is blocking inbound or return traffic.
+- The subnet route table is incorrect.
+- The instance does not have a suitable public IP or network path.
+- The application is not listening on the expected port.
+- The operating system firewall is blocking traffic.
+- The client is connecting to the wrong IP address or port.
+
+I would verify each layer rather than changing Security Group rules blindly.
+
+### 7. An EC2 instance can receive a request, but the response never reaches the client. What would you investigate?
+
+I would first identify whether the issue is at the application, operating system, or network layer.
+
+If a NACL is involved, I would check its outbound rules because NACLs are stateless. The response must be allowed toward the client's ephemeral port.
+
+I would also inspect the relevant route tables and use VPC Flow Logs to identify rejected traffic.
+
+### 8. How would you allow an application server to access a database without exposing the database to the internet?
+
+I would place the database in a private subnet and create separate Security Groups.
+
+- The application Security Group would allow the required outbound database connection.
+- The database Security Group would allow inbound database traffic only from the application Security Group.
+- I would not allow the database port from `0.0.0.0/0`.
+
+For PostgreSQL, the default port is TCP 5432. The actual port should match the database configuration.
+
+### 9. Your company wants to block a specific IP range from accessing resources in a subnet. Would you use a Security Group or NACL?
+
+A NACL is suitable because it supports explicit deny rules at the subnet level.
+
+I would add a numbered inbound deny rule for the unwanted IP range and ensure that the remaining rules have the intended order.
+
+I would also verify the outbound rules if blocking communication in both directions is required.
+
+### 10. SSH is allowed in the Security Group, but you still cannot connect to EC2. What would you check?
+
+I would check:
+
+- Whether the inbound TCP port 22 rule allows the client's current public IP.
+- Whether the NACL permits inbound SSH and outbound return traffic.
+- Whether the instance has a reachable network path.
+- Whether the route table and Internet Gateway are configured correctly for public SSH access.
+- Whether the instance has a public IP.
+- Whether the SSH service is running and the correct key pair and username are being used.
+
+A Security Group rule alone does not guarantee SSH connectivity.
+
+### 11. What is the purpose of ephemeral ports, and why do they matter for NACLs?
+
+When a client initiates a connection, it generally selects a temporary source port called an ephemeral port.
+
+For example, a client might connect from port 52000 to a web server's TCP port 80.
+
+The server's response is sent back to the client's temporary port.
+
+Because NACLs are stateless, the relevant outbound or inbound response path must allow this traffic. Otherwise, the connection can fail even when the server's application port is allowed.
+
+The exact ephemeral port range depends on the client operating system and network path.
+
+## Practical and Configuration Questions
+
+### 12. How would you configure Security Groups for a three-tier application?
+
+I would create separate Security Groups for the web, application, and database tiers.
+
+- Web tier: Allow inbound HTTP/HTTPS from intended public clients.
+- Application tier: Allow inbound application traffic only from the web tier.
+- Database tier: Allow inbound database traffic only from the application tier.
+
+I would use Security Group references rather than hardcoding instance IP addresses wherever possible.
+
+This limits communication to the required application paths.
+
+### 13. How does AWS evaluate NACL rules?
+
+AWS evaluates NACL rules in ascending numerical order.
+
+It applies the first rule that matches the traffic and stops evaluating further rules.
+
+For example, if rule 100 allows an IP range and rule 110 denies that same range, rule 100 takes precedence because it is evaluated first.
+
+If no numbered rule matches, the final `*` rule applies.
+
+### 14. Can a subnet have multiple NACLs? Can one NACL be associated with multiple subnets?
+
+A subnet can be associated with only one NACL at a time.
+
+However, a single NACL can be associated with multiple subnets.
+
+If I associate a different NACL with a subnet, that association replaces its previous NACL association.
+
+### 15. Does a NACL block communication between two EC2 instances in the same subnet?
+
+No. NACLs filter traffic entering and leaving a subnet. They do not filter traffic that stays within the same subnet.
+
+However, Security Groups, operating system firewalls, and application configurations can still prevent communication.
+
+### 16. How would you investigate whether a Security Group or NACL is blocking traffic?
+
+I would:
+
+1. Identify the source, destination, protocol, and port.
+2. Inspect the Security Groups associated with the source and destination network interfaces.
+3. Inspect the NACLs associated with the relevant subnets.
+4. Check route tables and other network components.
+5. Use VPC Flow Logs to investigate accepted and rejected traffic.
+6. Use Reachability Analyzer to analyze the configured network path.
+
+This helps identify the actual blocking layer instead of making unnecessary configuration changes.
+
+# Additional Practical Questions
+
+### 1. An EC2 instance is running, but the website hosted on it is unavailable. How would you troubleshoot it?
+
+I would troubleshoot layer by layer:
+
+1. Check whether the EC2 instance is running and its status checks are passing.
+2. Check whether the web server process is running.
+3. Check whether the application is listening on the expected port.
+4. Check the EC2 security group's inbound rules.
+5. Check the subnet route table and public IP configuration if public access is expected.
+6. Check network ACLs and the operating system firewall.
+7. Inspect application and web server logs.
+8. Check DNS resolution if users access the application through a domain name.
+
+I would first identify whether the problem is with the application, instance, network, or DNS rather than changing multiple configurations at once.
+
+### 2. Your application server needs to access a database in a private subnet. How would you configure the network?
+
+I would keep both servers within the VPC and configure the database security group to allow the database port only from the application server's security group.
+
+For example, for PostgreSQL, I would allow inbound TCP port 5432 from the application security group.
+
+I would not expose the database port to the entire internet.
+
+### 3. How would you provide secure administrative access to EC2 instances in private subnets?
+
+My preferred option would be Systems Manager Session Manager if the instances have the required IAM role, SSM Agent, and connectivity to Systems Manager endpoints.
+
+A bastion host or EC2 Instance Connect Endpoint can also be used depending on the requirements.
+
+I would avoid exposing SSH to `0.0.0.0/0`.
+
+### 4. A company wants to host an application with high availability and minimum public exposure. What AWS architecture would you suggest?
+
+I would use:
+- An Application Load Balancer in public subnets across multiple AZs.
+- Application instances in private subnets across multiple AZs.
+- A private database deployment with suitable high-availability configuration.
+- Security groups that allow only required traffic between layers.
+- IAM roles for application access to AWS services.
+- CloudWatch for monitoring.
+
+Only the load balancer would accept public application traffic. The application and database layers would remain private.
+
+### 5. How would you investigate an unexpected increase in AWS infrastructure costs?
+
+I would use AWS Cost Explorer and billing reports to identify which services and resources caused the increase.
+
+Then I would check:
+- Running EC2 instances and their sizes.
+- EBS volumes and snapshots.
+- NAT Gateway hourly and data-processing charges.
+- Data transfer costs.
+- Load balancers and unused resources.
+- CloudWatch log ingestion and retention.
+
+I would remove unnecessary resources, right-size workloads, and set up budgets and alerts to detect future increases.
+
+---
+
+# Sources for Interview Preparation
+
+These resources contain publicly shared interview experiences and scenario-based question discussions. The questions in this document have been consolidated and rewritten for clarity.
+
+- [AWS IAM scenario-based interview questions – YouTube](https://www.youtube.com/watch?v=3F0CWPhawDM)
+- [AWS DevOps interview scenarios covering EC2, IAM, and VPC – YouTube](https://www.youtube.com/watch?v=GPkuyRygC2E)
+- [AWS interview experience – DevOps and Platform Engineer discussion](https://www.reddit.com/r/devops/comments/1ucxhw7/)
+- [AWS VPC security and networking interview questions](https://www.reddit.com/r/AWSCertifications/comments/1rx1eiy/)
+- [AWS DevOps interview experience – questions asked](https://www.linkedin.com/posts/pavan-reddy-cheedeti-918237281_aws-devops-terraform-activity-7422651901051129857-gZua)
+- [AWS DevOps interview experience – EC2, IAM, VPC, and Terraform](https://www.linkedin.com/posts/challa-parthasaradi-5636662a0_aws-devops-linux-activity-7374070446780198912-NyPY)

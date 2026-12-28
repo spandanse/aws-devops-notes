@@ -212,3 +212,93 @@ It provides interactive access to managed instances through the AWS console or C
 **Why should we avoid opening port 22 to 0.0.0.0/0?**
 
 It exposes SSH to connection attempts from anywhere on the internet, increasing the attack surface.
+
+## VPC – Virtual Private Cloud
+
+**What is a VPC?**
+
+A VPC is a logically isolated virtual network in AWS where we launch and manage resources.
+
+**Why do we need a VPC?**
+
+It provides control over IP addressing, network segmentation, routing and network access.
+
+**What is the difference between a default VPC and a custom VPC?**
+
+A default VPC is created by AWS with a basic network setup. A custom VPC is created and configured according to specific requirements.
+
+**What is CIDR?**
+
+CIDR is a notation used to represent an IP address range and its network prefix length.
+
+**How many IPv4 addresses are present in a /24 network?**
+
+256 addresses.
+
+**How many IPv4 addresses are available for use in an AWS /24 subnet?**
+
+251, because AWS reserves five IPv4 addresses in each subnet.
+
+**What is a subnet?**
+
+A subnet is a smaller IP network created from a VPC's IP address range. Each subnet belongs to one Availability Zone.
+
+**What is the difference between a public and private subnet?**
+
+A public subnet has a route to an Internet Gateway. A private subnet does not have a direct route to an Internet Gateway.
+
+**What is a route table?**
+
+A route table contains rules that determine where network traffic is directed.
+
+**What is a local route?**
+
+A route automatically added to a VPC route table that enables communication within the VPC.
+
+**What is an Internet Gateway?**
+
+An Internet Gateway is a VPC component that enables communication between a VPC and the internet.
+
+**Does attaching an Internet Gateway automatically make all subnets public?**
+
+No. The subnet's associated route table must have a route to the Internet Gateway.
+
+**Does a public subnet automatically make an EC2 instance publicly accessible?**
+
+No. The instance also needs appropriate public addressing, routing and security rules.
+
+**What is a NAT Gateway?**
+
+A NAT Gateway allows resources in private subnets to initiate outbound connections to external networks without allowing unsolicited inbound connections through the NAT Gateway.
+
+**What is the difference between an Internet Gateway and a NAT Gateway?**
+
+An Internet Gateway enables internet connectivity for appropriately configured resources in public subnets. A NAT Gateway allows private subnet resources to initiate outbound IPv4 internet connections through a public subnet.
+
+**Can a private subnet access the internet?**
+
+Yes. It can use a NAT Gateway or another configured network path for outbound connectivity.
+
+**Can two VPCs communicate with each other?**
+
+Yes. VPC Peering, Transit Gateway or other supported connectivity options can be used.
+
+**What is VPC Peering?**
+
+It is a private network connection between two VPCs that allows resources to communicate using private IP addresses.
+
+**What is a VPC Endpoint?**
+
+It enables private connectivity from a VPC to supported AWS services without requiring internet access for that service traffic.
+
+**What is the difference between a VPC and a subnet?**
+
+A VPC is the overall virtual network, while a subnet is a smaller network segment inside that VPC.
+
+**Can a subnet span multiple Availability Zones?**
+
+No. A subnet belongs to exactly one Availability Zone.
+
+**Why do companies use multiple Availability Zones?**
+
+To improve application availability and resilience against failures affecting an individual Availability Zone.

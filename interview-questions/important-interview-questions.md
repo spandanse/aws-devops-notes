@@ -150,3 +150,65 @@ Yes. It can operate using a private IP and communicate through private network p
 **Can we change the instance type of a running EC2 instance?**
 
 For a typical EBS-backed instance, stop it, change its instance type and start it again.
+
+## Connecting to EC2 – SSH
+
+**What is SSH?**
+
+SSH is a secure network protocol used to remotely access and manage computers over an encrypted connection.
+
+**What is the difference between an SSH client and an SSH server?**
+
+The SSH client initiates the connection, while the SSH server accepts incoming connections.
+
+**What is a PEM file?**
+
+A PEM file commonly stores the private key downloaded when creating an EC2 key pair.
+
+**What is the difference between a public key and a private key?**
+
+The public key is installed on the server, while the private key is securely held by the user for authentication.
+
+**Why do we use chmod 400 on a PEM file?**
+
+It ensures that only the file owner can read the private key.
+
+**What is the default SSH port?**
+
+TCP port 22.
+
+**Which security group rule is required for SSH?**
+
+An inbound TCP rule on port 22 from the connecting source IP address.
+
+**What is the default SSH username for Ubuntu?**
+
+`ubuntu`.
+
+**What is the default SSH username for Amazon Linux?**
+
+`ec2-user`.
+
+**What does the -i option do in SSH?**
+
+It specifies the identity file, such as the private key.
+
+**What is SCP?**
+
+SCP is used to securely transfer files between local and remote systems over SSH.
+
+**What is the difference between Connection timed out and Permission denied (publickey)?**
+
+A timeout usually indicates a network connectivity problem. Permission denied (publickey) indicates an authentication problem.
+
+**Can we connect to an EC2 instance without a public IP?**
+
+Yes. Private networking, a bastion host, an EC2 Instance Connect Endpoint or Systems Manager Session Manager can provide access, depending on the configuration.
+
+**What is AWS Systems Manager Session Manager?**
+
+It provides interactive access to managed instances through the AWS console or CLI without requiring inbound SSH access.
+
+**Why should we avoid opening port 22 to 0.0.0.0/0?**
+
+It exposes SSH to connection attempts from anywhere on the internet, increasing the attack surface.

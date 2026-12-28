@@ -985,6 +985,154 @@ dig @8.8.8.8 example.com
 
 I would compare the returned answers, TTL values, and authoritative name servers to identify whether the problem is related to DNS records, delegation, caching, or the resolver.
 
+# Secure VPC Setup with EC2 Instances
+
+### 1. What makes a subnet public or private in AWS?
+
+A subnet is considered public when its associated route table has a route to an Internet Gateway. A private subnet does not have a direct route to an Internet Gateway.
+
+However, a route alone does not make an EC2 instance accessible from the internet. Public IP addressing and appropriate Security Group and NACL rules are also required.
+
+### 2. Can an EC2 instance in a public subnet be inaccessible from the internet?
+
+Yes. A public subnet alone does not guarantee connectivity.
+
+The instance needs a public IP address, a valid route through the Internet Gateway, appropriate Security Group and NACL rules, and an operating system that permits the traffic.
+
+### 3. How can a private EC2 instance access the internet without having a public IP?
+
+A NAT Gateway or NAT instance can provide outbound IPv4 internet connectivity.
+
+The private subnet's route table sends internet-bound traffic to the NAT device. The NAT device resides in a public subnet and uses an Elastic IP.
+
+This allows the private instance to initiate outbound connections without accepting unsolicited inbound internet connections.
+
+### 4. Why should a database server generally be placed in a private subnet?
+
+A private subnet reduces direct exposure to the internet.
+
+The database can accept connections only from authorized application servers or other trusted network sources.
+
+For example, a database Security Group can allow PostgreSQL traffic on TCP port 5432 only from the application server's Security Group.
+
+### 5. How would you troubleshoot an EC2 instance that cannot access the internet?
+
+I would check the subnet's route-table association, the default route, Internet Gateway attachment, public IP assignment, Security Group rules, NACL rules, and operating-system firewall.
+
+I would also verify that DNS resolution works and that the application or service itself is running.
+
+### 6. A public EC2 instance has a public IP address, but it cannot access the internet. How would you troubleshoot it?
+
+I would trace the traffic path instead of immediately changing the Security Group.
+
+1. Confirm that the Internet Gateway is attached to the VPC.
+2. Check whether the subnet is associated with the intended public route table.
+3. Verify that the route table contains `0.0.0.0/0` pointing to the Internet Gateway.
+4. Check the instance's public IPv4 address or Elastic IP.
+5. Review outbound Security Group rules and the subnet's NACL rules.
+6. Check the operating system firewall, DNS resolution, and application configuration.
+
+A public IP alone does not guarantee internet connectivity.
+
+### 7. Can a public EC2 instance communicate with a private EC2 instance in the same VPC? Does it require a NAT Gateway?
+
+Yes. Both instances can communicate through the VPC's automatically created local route, provided their Security Groups, NACLs, and operating-system firewalls permit the traffic.
+
+A NAT Gateway is not required for communication between instances in the same VPC. NAT is used to provide outbound internet connectivity to resources in private subnets.
+
+For example, the private instance's inbound Security Group can allow TCP 8080 from the public instance's Security Group.
+
+### 8. A private EC2 instance cannot download software updates. How would you troubleshoot it?
+
+I would check the following:
+
+1. Does the private subnet's route table contain `0.0.0.0/0` pointing to a NAT Gateway?
+2. Is the NAT Gateway available and deployed in a public subnet?
+3. Does the NAT Gateway's public subnet route table point to an attached Internet Gateway?
+4. Does the NAT Gateway have an Elastic IP?
+5. Do the instance's outbound Security Group rules and relevant NACL rules allow the traffic and return traffic?
+6. Is DNS resolution working?
+
+If the architecture intentionally has no NAT Gateway or another suitable egress path, the private instance will not have general internet access.
+
+### 9. Why can a custom NACL block a connection even when the Security Group allows it?
+
+Security Groups are stateful, but NACLs are stateless.
+
+For example, suppose an EC2 instance receives an SSH connection on TCP port 22. The NACL must also permit the response traffic to the client's ephemeral port.
+
+If the inbound or outbound NACL rules do not allow the required traffic, the connection can fail even when the Security Group allows SSH.
+
+I would inspect both inbound and outbound rules and remember that NACL rules are evaluated in ascending rule-number order.
+
+### 10. How does AWS select a route when multiple routes match a destination?
+
+AWS uses longest prefix match. The most specific matching route takes precedence.
+
+For example:
+
+| Destination | Target |
+|---|---|
+| 10.0.0.0/16 | local |
+| 10.0.5.0/24 | VPC Peering connection |
+| 0.0.0.0/0 | NAT Gateway |
+
+Traffic to `10.0.5.20` uses the `/24` route because it is more specific than the `/16` and default routes.
+
+Traffic to `8.8.8.8` uses the default route to the NAT Gateway.
+
+### 11. How would you securely access an EC2 instance in a private subnet?
+
+I would prefer AWS Systems Manager Session Manager when the instance meets its prerequisites.
+
+It provides managed access without requiring a public IP address or inbound SSH access.
+
+The instance needs a suitable IAM instance role, a supported SSM Agent, and network connectivity to the Systems Manager service endpoints.
+
+Alternatively, a bastion host in a public subnet can provide SSH access to private instances. In that design, SSH access to the private instance should be restricted to the bastion's Security Group.
+
+### 12. Why should an EC2 application use an IAM role instead of storing AWS access keys?
+
+An IAM role provides temporary credentials to the EC2 application through the instance metadata service.
+
+This avoids embedding long-term access keys in source code, configuration files, or deployment scripts.
+
+The role should have a trust policy that allows EC2 to assume it and a permissions policy that grants only the required actions.
+
+For example, an application that reads objects from one S3 bucket should not receive unrestricted S3 access.
+
+### 13. How would you investigate traffic being rejected in a VPC?
+
+I would use VPC Flow Logs to inspect traffic metadata and identify records marked `REJECT`.
+
+I would then review the relevant Security Group and NACL rules, route tables, and network interfaces.
+
+For supported network paths, VPC Reachability Analyzer can help identify configuration components that prevent connectivity.
+
+Flow Logs show traffic metadata, not packet contents, and a `REJECT` record alone does not always identify the exact rule responsible.
+
+### 14. How would you design a secure three-tier application in a VPC?
+
+I would use separate subnet tiers:
+
+- **Public subnets:** For the internet-facing load balancer.
+- **Private application subnets:** For application servers.
+- **Private database subnets:** For database servers.
+
+The load balancer Security Group would allow the required internet traffic. The application Security Group would allow traffic only from the load balancer. The database Security Group would allow database connections only from the application Security Group.
+
+I would also distribute resources across multiple Availability Zones for high availability.
+
+### 15. How would you improve the availability and security of a single-AZ VPC architecture for production?
+
+I would deploy public and private subnets across at least two Availability Zones.
+
+I would use redundant application instances and a load balancer. Where outbound internet connectivity is required, I would consider a NAT Gateway in each Availability Zone, with private subnets routed to their local NAT Gateway.
+
+I would use Systems Manager for administration, least-privilege IAM roles, restrictive Security Groups, monitoring, and VPC Flow Logs.
+
+I would also review the additional infrastructure and data-transfer costs before implementation.
+
 # Additional Practical Questions
 
 ### 1. An EC2 instance is running, but the website hosted on it is unavailable. How would you troubleshoot it?
